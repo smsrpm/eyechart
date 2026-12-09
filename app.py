@@ -21,22 +21,6 @@ st.html(
         height: 100dvh !important;
     }
     </style>
-    <script>
-    (() => {
-        const iconId = "eye-chart-apple-touch-icon";
-        let icon = document.getElementById(iconId);
-        if (!icon) {
-            icon = document.createElement("link");
-            icon.id = iconId;
-            icon.rel = "apple-touch-icon";
-            icon.sizes = "512x512";
-            document.head.append(icon);
-        }
-        // Home Screen icon requests may arrive without a Streamlit login session.
-        icon.href = "https://raw.githubusercontent.com/smsrpm/eyechart/main/static/eye-chart-icon.png";
-    })();
-    </script>
     """,
-    unsafe_allow_javascript=True,
 )
-st.iframe(app_dir / "chart.html", height=850, alt="Interactive eye chart")
+st.iframe(app_dir / "docs" / "index.html", height=850, alt="Interactive eye chart")
