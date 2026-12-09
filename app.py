@@ -32,7 +32,8 @@ st.html(
             icon.sizes = "512x512";
             document.head.append(icon);
         }
-        icon.href = new URL("app/static/eye-chart-icon.png", document.baseURI).href;
+        // Home Screen icon requests may arrive without a Streamlit login session.
+        icon.href = "https://raw.githubusercontent.com/smsrpm/eyechart/main/static/eye-chart-icon.png";
     })();
     </script>
     """,
