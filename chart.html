@@ -54,20 +54,16 @@ h2 { font: 600 clamp(19px, 3vw, 25px)/1.1 Georgia, serif; }
     touch-action: none;
     user-select: none;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(47px, 9vw, 72px);
 }
 .field { position: relative; min-width: 0; container-type: size; }
-.rows, .scale { height: 100%; display: grid; grid-template-rows: 30% 23% 18% 15% 14%; }
-.rows { position: absolute; inset: 0; }
-.row { display: flex; align-items: center; justify-content: center; gap: .43em; }
-.row, .glyph { font-size: min(calc(var(--size) * 1cqh), calc(var(--width) * 1cqw)); }
+.row { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .43em; }
+.row { font-size: calc(min(40cqh, 25cqw) * var(--ratio)); }
 .letter, .glyph { font-weight: 800; line-height: 1; }
-.scale { background: #f6f7f2; border-left: 1px solid #e6e9e0; }
-.scale span { display: grid; place-items: center; color: var(--muted); font: 600 11px/1 ui-monospace, monospace; }
-.scale span + span { border-top: 1px solid #e6e9e0; }
 .glyph { position: absolute; top: 0; left: 0; }
 footer { margin-top: 13px; font-size: 12px; line-height: 1.3; color: var(--muted); }
-footer span:last-child { text-align: right; }
+.level-controls { display: flex; align-items: center; gap: 6px; }
+.level-controls button { min-width: 44px; min-height: 44px; background: transparent; border: 1px solid var(--line); border-radius: 8px; }
+.level-controls button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 370px) {
     .actions button { padding-inline: 9px; }
     .brand-icon { width: 34px; height: 34px; }
@@ -94,7 +90,7 @@ footer span:last-child { text-align: right; }
 
     <section class="card" aria-labelledby="chart-title">
         <div class="card-head">
-            <h2 id="chart-title" aria-live="polite">Static chart</h2>
+            <h2 id="chart-title" aria-live="polite">20/50</h2>
             <button type="button" class="shuffle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c5 0 7-12 12-12h3m-4-4 4 4-4 4"/>
@@ -105,91 +101,83 @@ footer span:last-child { text-align: right; }
 
         <div class="frame">
             <div class="field"></div>
-            <div class="scale" aria-label="Acuity scale"></div>
         </div>
 
         <footer>
-            <span>↕ Swipe the chart to switch</span>
-            <span>Uncalibrated display</span>
+            <span>Swipe up or down to change level</span>
+            <nav class="level-controls" aria-label="Acuity level">
+                <button type="button" data-step="-1" aria-label="Previous acuity level">↑</button>
+                <button type="button" data-step="1" aria-label="Next acuity level">↓</button>
+            </nav>
         </footer>
     </section>
 </main>
 <script>
 const levels = [
-    { acuity: "20/50", count: 1, size: 23, width: 25 },
-    { acuity: "20/40", count: 3, size: 18.4, width: 20 },
-    { acuity: "20/30", count: 5, size: 13.8, width: 15 },
-    { acuity: "20/20", count: 5, size: 9.2, width: 10 },
-    { acuity: "20/15", count: 5, size: 6.9, width: 7.5 },
+    { acuity: "20/50", count: 1, ratio: 1 },
+    { acuity: "20/40", count: 3, ratio: 0.8 },
+    { acuity: "20/30", count: 5, ratio: 0.6 },
+    { acuity: "20/20", count: 5, ratio: 0.4 },
+    { acuity: "20/15", count: 5, ratio: 0.3 },
 ];
 const alphabet = [..."CDHKNORSVZ"];
 const field = document.querySelector(".field");
 const frame = document.querySelector(".frame");
-const scale = document.querySelector(".scale");
 const title = document.querySelector("#chart-title");
 const buttons = document.querySelectorAll("[data-mode]");
 let mode = "static";
-let previousChart;
+const levelButtons = document.querySelectorAll("[data-step]");
+const previousRows = new Map();
+let levelIndex = 0;
 let sprites = [];
 let animation;
 let lastTime;
 
-for (const level of levels) {
-    const label = document.createElement("span");
-    label.textContent = level.acuity;
-    scale.append(label);
-}
-
-function randomChart() {
-    let chart;
+function randomizeRow() {
+    const {count} = levels[levelIndex];
+    let letters;
     do {
-        chart = levels.map(({count}) => {
-            const available = [...alphabet];
-            return Array.from({length: count}, () => {
-                const index = Math.floor(Math.random() * available.length);
-                return available.splice(index, 1)[0];
-            }).join("");
-        });
-    } while (chart.join() === previousChart);
-    previousChart = chart.join();
-    return chart;
+        const available = [...alphabet];
+        letters = Array.from({length: count}, () => {
+            const index = Math.floor(Math.random() * available.length);
+            return available.splice(index, 1)[0];
+        }).join("");
+    } while (letters === previousRows.get(levelIndex));
+    previousRows.set(levelIndex, letters);
 }
 
-function render(nextMode) {
-    mode = nextMode;
+function render() {
     cancelAnimationFrame(animation);
     lastTime = undefined;
     sprites = [];
-    title.textContent = mode === "static" ? "Static chart" : "Moving chart";
+
+    const {acuity, ratio} = levels[levelIndex];
+    title.textContent = acuity;
     for (const button of buttons) {
         button.setAttribute("aria-pressed", button.dataset.mode === mode);
     }
+    for (const button of levelButtons) {
+        const next = levelIndex + Number(button.dataset.step);
+        button.disabled = next < 0 || next >= levels.length;
+    }
 
-    const chart = randomChart();
-    const rows = document.createElement("div");
-    rows.className = "rows";
-    field.replaceChildren(rows);
-
-    levels.forEach(({acuity, size, width}, index) => {
-        const row = document.createElement("div");
-        row.className = "row";
-        row.style.setProperty("--size", size);
-        row.style.setProperty("--width", width);
-        row.setAttribute("role", "group");
-        row.setAttribute("aria-label", acuity);
-        for (const letter of chart[index]) {
-            const glyph = document.createElement("span");
-            glyph.className = "letter";
-            glyph.textContent = letter;
-            row.append(glyph);
-        }
-        rows.append(row);
-    });
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.setProperty("--ratio", ratio);
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", acuity);
+    for (const letter of previousRows.get(levelIndex)) {
+        const glyph = document.createElement("span");
+        glyph.className = "letter";
+        glyph.textContent = letter;
+        row.append(glyph);
+    }
+    field.replaceChildren(row);
 
     if (mode === "moving") {
-        // Start in acuity rows, then let each letter move independently.
+        // Start centered, then move each letter independently.
         const bounds = field.getBoundingClientRect();
-        sprites = [...rows.querySelectorAll(".letter")].map(element => {
+        sprites = [...row.children].map(element => {
             const box = element.getBoundingClientRect();
             const angle = Math.PI * 2 * Math.random();
             const speed = 36 + Math.random() * 29;
@@ -235,14 +223,30 @@ function move(time) {
 
 for (const button of buttons) {
     button.addEventListener("click", () => {
-        if (mode !== button.dataset.mode) render(button.dataset.mode);
+        if (mode === button.dataset.mode) return;
+        mode = button.dataset.mode;
+        render();
     });
 }
-document.querySelector(".shuffle").addEventListener("click", () => render(mode));
+document.querySelector(".shuffle").addEventListener("click", () => {
+    randomizeRow();
+    render();
+});
+
+function changeLevel(step) {
+    const next = levelIndex + step;
+    if (next < 0 || next >= levels.length) return;
+    levelIndex = next;
+    randomizeRow();
+    render();
+}
+
+for (const button of levelButtons) {
+    button.addEventListener("click", () => changeLevel(Number(button.dataset.step)));
+}
 
 let gesture;
-const shell = document.querySelector(".shell");
-shell.addEventListener("touchstart", event => {
+frame.addEventListener("touchstart", event => {
     if (event.touches.length !== 1) {
         gesture = null;
         return;
@@ -250,19 +254,20 @@ shell.addEventListener("touchstart", event => {
     const {clientX, clientY} = event.touches[0];
     gesture = {clientX, clientY};
 }, {passive: true});
-shell.addEventListener("touchend", event => {
+frame.addEventListener("touchend", event => {
     if (!gesture || event.touches.length) return;
     const {clientX, clientY} = event.changedTouches[0];
     const dx = clientX - gesture.clientX;
     const dy = clientY - gesture.clientY;
     gesture = null;
     if (Math.abs(dy) >= 45 && Math.abs(dy) > Math.abs(dx) * 1.25) {
-        render(mode === "static" ? "moving" : "static");
+        changeLevel(dy < 0 ? 1 : -1);
     }
 }, {passive: true});
-shell.addEventListener("touchcancel", () => { gesture = null; });
+frame.addEventListener("touchcancel", () => { gesture = null; });
 
-render(mode);
+randomizeRow();
+render();
 </script>
 </body>
 </html>
