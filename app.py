@@ -5,10 +5,10 @@ import streamlit as st
 app_dir = Path(__file__).parent
 st.set_page_config(
     page_title="Eye Chart",
-    page_icon=str(app_dir / "eye-chart-icon.png"),
+    page_icon=str(app_dir / "static" / "eye-chart-icon.png"),
     layout="wide",
 )
-st.markdown(
+st.html(
     """
     <style>
     [data-testid="stHeader"], [data-testid="stToolbar"] { display: none; }
@@ -21,7 +21,21 @@ st.markdown(
         height: 100dvh !important;
     }
     </style>
+    <script>
+    (() => {
+        const iconId = "eye-chart-apple-touch-icon";
+        let icon = document.getElementById(iconId);
+        if (!icon) {
+            icon = document.createElement("link");
+            icon.id = iconId;
+            icon.rel = "apple-touch-icon";
+            icon.sizes = "512x512";
+            document.head.append(icon);
+        }
+        icon.href = new URL("app/static/eye-chart-icon.png", document.baseURI).href;
+    })();
+    </script>
     """,
-    unsafe_allow_html=True,
+    unsafe_allow_javascript=True,
 )
 st.iframe(app_dir / "chart.html", height=850, alt="Interactive eye chart")
