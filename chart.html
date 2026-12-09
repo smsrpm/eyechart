@@ -71,7 +71,8 @@ h2 { font: 600 clamp(19px, 3vw, 25px)/1.1 Georgia, serif; }
     padding: 8px;
     background: #fffefa;
 }
-.shell.expanded header { margin-bottom: 8px; }
+.shell.expanded header,
+.shell.expanded .card-head { display: none; }
 .shell.expanded .card {
     flex: 1;
     min-height: 0;
@@ -84,7 +85,7 @@ h2 { font: 600 clamp(19px, 3vw, 25px)/1.1 Georgia, serif; }
 .shell.expanded .frame { flex: 1; min-height: 0; height: auto; }
 @media (pointer: coarse), (max-width: 600px) {
     .shell.expanded, .shell.expanded .card { padding-inline: 0; }
-    .shell.expanded header, .shell.expanded .card-head, .shell.expanded footer {
+    .shell.expanded footer {
         padding-inline: 12px;
     }
     .shell.expanded .frame { border: 0; border-radius: 0; }
@@ -276,11 +277,19 @@ for (const button of levelButtons) {
 
 const shell = document.querySelector(".shell");
 const fullscreenButton = document.querySelector(".fullscreen-toggle");
+const chartControls = fullscreenButton.parentElement;
+const footer = shell.querySelector("footer");
 
 function setExpanded(expanded) {
     shell.classList.toggle("expanded", expanded);
     fullscreenButton.setAttribute("aria-pressed", expanded);
     fullscreenButton.textContent = expanded ? "Exit full screen" : "Full screen";
+    const controls = expanded ? footer : chartControls;
+    if (fullscreenButton.parentElement !== controls) {
+        const wasFocused = document.activeElement === fullscreenButton;
+        controls.append(fullscreenButton);
+        if (wasFocused) fullscreenButton.focus();
+    }
 }
 
 async function toggleFullscreen() {
